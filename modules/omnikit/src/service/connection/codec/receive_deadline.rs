@@ -142,7 +142,7 @@ mod tests {
         Ok(())
     }
 
-    #[tokio::test]
+    #[tokio::test(start_paused = true)]
     async fn a_received_frame_restarts_the_deadline() -> TestResult {
         let (mut writer, reader) = tokio::io::duplex(64);
         let deadline = ReceiveDeadline::default();
@@ -154,6 +154,12 @@ mod tests {
             writer.write_all(b"\x01\x00\x00\x00a").await?;
             assert_eq!(receiver.recv().await?, Bytes::from_static(b"a"));
         }
+
+        // A frame that is already available is received even past the deadline, so only a silent peer shows that the last frame restarted the clock.
+        let started = tokio::time::Instant::now();
+        let error = receiver.recv().await.expect_err("a silent peer fails");
+        assert!(ReceiveDeadline::is_timeout(&error));
+        assert!(started.elapsed() >= Duration::from_millis(300));
 
         Ok(())
     }
