@@ -31,4 +31,5 @@ ed25519-dalek = { workspace = true }
 enumflags2 = { workspace = true }
 
 [dev-dependencies]
+tokio = { workspace = true, features = ["test-util"] }
 testresult = { workspace = true }

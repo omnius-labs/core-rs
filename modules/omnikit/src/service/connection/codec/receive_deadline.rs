@@ -108,7 +108,7 @@ mod tests {
         Ok(())
     }
 
-    #[tokio::test]
+    #[tokio::test(start_paused = true)]
     async fn deadline_counts_from_the_last_received_frame_not_from_the_call() -> TestResult {
         let (mut writer, reader) = tokio::io::duplex(64);
         let deadline = ReceiveDeadline::default();
