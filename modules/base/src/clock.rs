@@ -1,5 +1,3 @@
-use std::sync::Arc;
-
 use chrono::{DateTime, TimeZone, Utc};
 use parking_lot::Mutex;
 use tokio::time::Duration;
@@ -17,7 +15,7 @@ impl Clock<Utc> for ClockUtc {
 }
 
 pub struct FakeClockUtc {
-    current_time: Arc<Mutex<DateTime<Utc>>>,
+    current_time: Mutex<DateTime<Utc>>,
 }
 
 impl Clock<Utc> for FakeClockUtc {
@@ -29,7 +27,7 @@ impl Clock<Utc> for FakeClockUtc {
 impl FakeClockUtc {
     pub fn new(current_time: DateTime<Utc>) -> Self {
         Self {
-            current_time: Arc::new(Mutex::new(current_time)),
+            current_time: Mutex::new(current_time),
         }
     }
 
