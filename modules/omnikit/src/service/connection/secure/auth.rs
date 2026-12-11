@@ -1,6 +1,5 @@
 use std::{sync::Arc, time::Duration};
 
-use chrono::Utc;
 use enumflags2::make_bitflags;
 use hkdf::SimpleHkdf;
 use hmac::{KeyInit as _, Mac as _, SimpleHmac};
@@ -10,6 +9,7 @@ use sha3::{Digest, Sha3_256};
 use tokio::io::{AsyncRead, AsyncReadExt as _, AsyncWrite, AsyncWriteExt as _, ReadHalf, WriteHalf};
 
 use omnius_core_base::clock::Clock;
+use omnius_core_rocketpack::primitive::Timestamp64;
 
 use crate::{
     generated::{
@@ -34,7 +34,7 @@ where
     signer: Option<OmniSigner>,
     require_peer_signature: bool,
     max_clock_skew: Duration,
-    clock: Arc<dyn Clock<Utc> + Send + Sync>,
+    clock: Arc<dyn Clock + Send + Sync>,
     rng: Arc<Mutex<dyn rand::Rng + Send + Sync>>,
 }
 
@@ -59,7 +59,7 @@ where
         signer: Option<OmniSigner>,
         require_peer_signature: bool,
         max_clock_skew: Duration,
-        clock: Arc<dyn Clock<Utc> + Send + Sync>,
+        clock: Arc<dyn Clock + Send + Sync>,
         rng: Arc<Mutex<dyn rand::Rng + Send + Sync>>,
     ) -> Result<Self> {
         if max_clock_skew.subsec_nanos() != 0 {
@@ -238,7 +238,7 @@ where
         if key.public_key.len() != 32 {
             return Err(Error::new(ErrorKind::InvalidFormat).with_message("invalid agreement key"));
         }
-        let difference = (i128::from(self.clock.now().timestamp()) - i128::from(key.created_time.seconds)).abs();
+        let difference = (i128::from(Timestamp64::from(self.clock.now()).seconds) - i128::from(key.created_time.seconds)).abs();
         if difference > i128::from(self.max_clock_skew.as_secs()) {
             return Err(Error::new(ErrorKind::InvalidFormat).with_message("agreement key outside time tolerance"));
         }
@@ -292,9 +292,8 @@ where
 
 #[cfg(test)]
 mod tests {
-    use chrono::DateTime;
+    use jiff::Timestamp;
     use omnius_core_base::clock::FakeClockUtc;
-    use omnius_core_rocketpack::primitive::Timestamp64;
     use rand::{SeedableRng as _, rngs::ChaCha20Rng};
     use testresult::TestResult;
     use tokio::{io::DuplexStream, time::timeout};
@@ -307,7 +306,7 @@ mod tests {
     const NOW: i64 = 1_700_000_000;
 
     fn clock(seconds: i64) -> Arc<FakeClockUtc> {
-        Arc::new(FakeClockUtc::new(DateTime::from_timestamp(seconds, 0).unwrap()))
+        Arc::new(FakeClockUtc::new(Timestamp::from_second(seconds).unwrap()))
     }
 
     fn signer(name: &str) -> OmniSigner {
@@ -654,7 +653,7 @@ mod tests {
     #[tokio::test]
     async fn handshake_rejects_tampered_profile_or_key() -> TestResult {
         for (target_role, stage_to_change) in [(1, 0), (1, 1), (2, 0), (2, 1)] {
-            let replacement_key = OmniAgreement::new(OmniAgreementAlgorithmType::X25519, DateTime::from_timestamp(NOW, 0).unwrap())?.gen_agreement_public_key();
+            let replacement_key = OmniAgreement::new(OmniAgreementAlgorithmType::X25519, Timestamp::from_second(NOW)?)?.gen_agreement_public_key();
             let mut changed = false;
             let (_, accepted) = run_relay(true, true, false, |role, stage, payload| {
                 if role == target_role && stage == stage_to_change {

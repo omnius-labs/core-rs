@@ -6,7 +6,7 @@ authors = { workspace = true }
 
 [dependencies]
 async-trait = { workspace = true }
-chrono = { workspace = true }
+jiff = { workspace = true }
 hex = { workspace = true }
 rand = { workspace = true }
 tokio = { workspace = true }
@@ -15,5 +15,6 @@ serde = { workspace = true }
 base64 = { workspace = true }
 
 [dev-dependencies]
+serde_json = { workspace = true }
 tempfile = { workspace = true }
 testresult = { workspace = true }

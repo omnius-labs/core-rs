@@ -12,6 +12,7 @@ aws = [
   "aws-sdk-sesv2",
   "aws-sdk-sqs",
   "aws-smithy-runtime-api",
+  "dep:jiff",
 ]
 gcp = ["gcloud-sdk"]
 
@@ -19,7 +20,7 @@ gcp = ["gcloud-sdk"]
 omnius-core-base = { workspace = true }
 
 async-trait = { workspace = true }
-chrono = { workspace = true }
+jiff = { workspace = true, optional = true }
 tokio = { workspace = true }
 tokio-util = { workspace = true }
 tokio-stream = { workspace = true }

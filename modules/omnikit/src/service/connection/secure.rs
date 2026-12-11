@@ -16,7 +16,6 @@ mod tests {
     use core::str;
     use std::sync::Arc;
 
-    use chrono::DateTime;
     use futures_util::SinkExt as _;
     use parking_lot::Mutex;
     use rand::{
@@ -40,7 +39,7 @@ mod tests {
 
     #[tokio::test]
     async fn communication_test() -> TestResult {
-        let clock = Arc::new(FakeClockUtc::new(DateTime::parse_from_rfc3339("2000-01-01T00:00:00Z")?.into()));
+        let clock = Arc::new(FakeClockUtc::new("2000-01-01T00:00:00Z".parse()?));
         let rng = Arc::new(Mutex::new(ChaCha20Rng::from_rng(&mut UnwrapErr(SysRng))));
 
         let (client_stream, server_stream) = tokio::io::duplex(4096);
@@ -90,7 +89,7 @@ mod tests {
     #[tokio::test]
     async fn server_echo_test() -> TestResult {
         loop {
-            let clock = Arc::new(FakeClockUtc::new(DateTime::parse_from_rfc3339("2000-01-01T00:00:00Z")?.into()));
+            let clock = Arc::new(FakeClockUtc::new("2000-01-01T00:00:00Z".parse()?));
             let rng = Arc::new(Mutex::new(ChaCha20Rng::from_rng(&mut UnwrapErr(SysRng))));
 
             let addr = "0.0.0.0:50000";

@@ -10,7 +10,6 @@ stable-test = []
 [dependencies]
 omnius-core-base = { workspace = true }
 
-chrono = { workspace = true }
 tokio = { workspace = true }
 tokio-util = { workspace = true }
 futures = { workspace = true }

@@ -10,7 +10,6 @@ stable-test = []
 [dependencies]
 omnius-core-base = { workspace = true }
 
-chrono = { workspace = true }
 kamadak-exif = { workspace = true }
 tokio = { workspace = true }
 tracing = { workspace = true }

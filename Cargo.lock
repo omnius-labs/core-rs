@@ -864,9 +864,6 @@ name = "bitflags"
 version = "2.10.0"
 source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "812e12b5285cc515a9c72a5c1d3b6d46a19dac5acfef5265968c166106e31dd3"
-dependencies = [
- "serde_core",
-]
 
 [[package]]
 name = "blake3"
@@ -1061,10 +1058,8 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "1aa79e62e7697b8e29b513a68abacf485adcd1fe8284a4316c5ae868e6633327"
 dependencies = [
  "iana-time-zone",
- "js-sys",
  "num-traits",
  "serde",
- "wasm-bindgen",
  "windows-link 0.2.1",
 ]
 
@@ -2601,10 +2596,12 @@ checksum = "107f2e89536b6818514025f6787b0d94d819e54fe3b40365275fc753de485b3f"
 dependencies = [
  "jiff-core 1.0.2",
  "jiff-static 1.0.3",
+ "jiff-tzdb-platform",
  "log",
  "portable-atomic",
  "portable-atomic-util",
  "serde_core",
+ "windows-link 0.2.1",
 ]
 
 [[package]]
@@ -2648,6 +2645,21 @@ dependencies = [
  "proc-macro2",
  "quote",
  "syn 3.0.10",
+]
+
+[[package]]
+name = "jiff-tzdb"
+version = "1.0.0"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "12e71a1b68a875a44a33bb7a1dd84392cb77145a3367a552a3cfe6a4f5cf3afc"
+
+[[package]]
+name = "jiff-tzdb-platform"
+version = "1.0.0"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "dc65b284afcfa8f6cf189c7274c805505314a7ab975c60e1f548bff56525420e"
+dependencies = [
+ "jiff-tzdb",
 ]
 
 [[package]]
@@ -3059,11 +3071,12 @@ version = "0.1.0"
 dependencies = [
  "async-trait",
  "base64 0.23.1",
- "chrono",
  "hex",
+ "jiff 1.0.3",
  "parking_lot 0.13.0",
  "rand",
  "serde",
+ "serde_json",
  "tempfile",
  "testresult",
  "tokio",
@@ -3080,8 +3093,8 @@ dependencies = [
  "aws-sdk-sesv2",
  "aws-sdk-sqs",
  "aws-smithy-runtime-api",
- "chrono",
  "gcloud-sdk",
+ "jiff 1.0.3",
  "omnius-core-base",
  "parking_lot 0.13.0",
  "reqwest",
@@ -3101,7 +3114,6 @@ dependencies = [
 name = "omnius-core-image"
 version = "0.1.0"
 dependencies = [
- "chrono",
  "kamadak-exif",
  "omnius-core-base",
  "testcontainers",
@@ -3126,7 +3138,6 @@ dependencies = [
 name = "omnius-core-migration"
 version = "0.1.0"
 dependencies = [
- "chrono",
  "omnius-core-base",
  "omnius-core-testkit",
  "serial_test",
@@ -3146,13 +3157,13 @@ dependencies = [
  "async-trait",
  "base64 0.23.1",
  "blake3",
- "chrono",
  "ed25519-dalek",
  "enumflags2",
  "futures-util",
  "hex",
  "hkdf",
  "hmac 0.13.0",
+ "jiff 1.0.3",
  "nom",
  "omnius-core-base",
  "omnius-core-rocketpack",
@@ -3172,8 +3183,8 @@ dependencies = [
 name = "omnius-core-rocketpack"
 version = "0.1.0"
 dependencies = [
- "chrono",
  "hex",
+ "jiff 1.0.3",
  "testresult",
  "thiserror 2.0.21",
 ]
@@ -3208,7 +3219,6 @@ dependencies = [
 name = "omnius-core-yamux"
 version = "0.1.0"
 dependencies = [
- "chrono",
  "futures",
  "omnius-core-base",
  "tokio",
@@ -3526,7 +3536,6 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "851ca9db4932932d69f3ea811b1abe63087a0f740a47692619dd40d4899b68be"
 dependencies = [
  "bytes",
- "chrono",
  "fallible-iterator",
  "postgres-protocol",
 ]
@@ -4364,9 +4373,6 @@ name = "smallvec"
 version = "1.16.4"
 source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "d0d5d4b1981b8bbbb7aed204cae5726d683d5d6ac7e74ec54122ea28f315e7c8"
-dependencies = [
- "serde",
-]
 
 [[package]]
 name = "socket2"
@@ -4427,8 +4433,6 @@ checksum = "edb1dddfbdfe5fb99dba0541a87b2edb8adbd59e45815db22d32d4fbbb8813dd"
 dependencies = [
  "sqlx-core",
  "sqlx-macros",
- "sqlx-mysql",
- "sqlx-postgres",
  "sqlx-sqlite",
 ]
 
@@ -4441,7 +4445,6 @@ dependencies = [
  "base64 0.22.1",
  "bytes",
  "cfg-if",
- "chrono",
  "crc",
  "crossbeam-queue",
  "either",
@@ -4457,7 +4460,6 @@ dependencies = [
  "memchr",
  "percent-encoding",
  "serde",
- "serde_json",
  "sha2 0.11.0",
  "smallvec",
  "thiserror 2.0.21",
@@ -4497,76 +4499,10 @@ dependencies = [
  "serde_json",
  "sha2 0.11.0",
  "sqlx-core",
- "sqlx-mysql",
- "sqlx-postgres",
  "sqlx-sqlite",
  "syn 2.0.119",
- "thiserror 2.0.21",
  "tokio",
  "url",
-]
-
-[[package]]
-name = "sqlx-mysql"
-version = "0.9.1"
-source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "19eeb93b96eb10a3a59dfb436f3daf87d2fc41168ed9e9dc153ec8257dd6a761"
-dependencies = [
- "bitflags 2.10.0",
- "byteorder",
- "bytes",
- "chrono",
- "crc",
- "digest 0.11.3",
- "dotenvy",
- "either",
- "futures-core",
- "futures-util",
- "generic-array",
- "log",
- "percent-encoding",
- "serde",
- "sha1 0.11.0",
- "sha2 0.11.0",
- "sqlx-core",
- "thiserror 2.0.21",
- "tracing",
-]
-
-[[package]]
-name = "sqlx-postgres"
-version = "0.9.1"
-source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "b0e9e02f764a1fe640eeefc8eb33eeddd274204654ec9f2db8ff851a1dee2364"
-dependencies = [
- "atoi",
- "base64 0.22.1",
- "bitflags 2.10.0",
- "byteorder",
- "chrono",
- "crc",
- "dotenvy",
- "etcetera",
- "futures-channel",
- "futures-core",
- "futures-util",
- "hex",
- "hkdf",
- "hmac 0.13.0",
- "itoa",
- "log",
- "md-5",
- "memchr",
- "rand",
- "serde",
- "serde_json",
- "sha2 0.11.0",
- "smallvec",
- "sqlx-core",
- "stringprep",
- "thiserror 2.0.21",
- "tracing",
- "whoami",
 ]
 
 [[package]]
@@ -4576,7 +4512,6 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "88b6b78a34ddcb1db4046d462db8f79cee811019d7297b99fca8fac5de26672e"
 dependencies = [
  "atoi",
- "chrono",
  "flume",
  "form_urlencoded",
  "futures-channel",
