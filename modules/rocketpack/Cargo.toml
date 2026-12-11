@@ -5,7 +5,7 @@ edition = { workspace = true }
 authors = { workspace = true }
 
 [dependencies]
-chrono = { workspace = true }
+jiff = { workspace = true }
 thiserror = { workspace = true }
 
 [dev-dependencies]

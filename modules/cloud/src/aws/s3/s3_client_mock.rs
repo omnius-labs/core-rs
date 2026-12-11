@@ -5,7 +5,7 @@ use std::{
 };
 
 use async_trait::async_trait;
-use chrono::{DateTime, Duration, Utc};
+use jiff::{SignedDuration, Timestamp};
 use parking_lot::Mutex;
 
 use crate::Result;
@@ -25,16 +25,16 @@ pub struct S3ClientMock {
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct GenGetPresignedUriInput {
     pub key: String,
-    pub start_time: DateTime<Utc>,
-    pub expires_in: Duration,
+    pub start_time: Timestamp,
+    pub expires_in: SignedDuration,
     pub file_name: String,
 }
 
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct GenPutPresignedUriInput {
     pub key: String,
-    pub start_time: DateTime<Utc>,
-    pub expires_in: Duration,
+    pub start_time: Timestamp,
+    pub expires_in: SignedDuration,
 }
 
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -51,7 +51,7 @@ pub struct PutObject {
 
 #[async_trait]
 impl S3Client for S3ClientMock {
-    async fn gen_get_presigned_uri(&self, key: &str, start_time: DateTime<Utc>, expires_in: Duration, file_name: &str) -> Result<String> {
+    async fn gen_get_presigned_uri(&self, key: &str, start_time: Timestamp, expires_in: SignedDuration, file_name: &str) -> Result<String> {
         self.gen_get_presigned_uri_inputs.lock().push(GenGetPresignedUriInput {
             key: key.to_string(),
             start_time,
@@ -63,7 +63,7 @@ impl S3Client for S3ClientMock {
         Ok(output)
     }
 
-    async fn gen_put_presigned_uri(&self, key: &str, start_time: DateTime<Utc>, expires_in: Duration) -> Result<String> {
+    async fn gen_put_presigned_uri(&self, key: &str, start_time: Timestamp, expires_in: SignedDuration) -> Result<String> {
         self.gen_put_presigned_uri_inputs.lock().push(GenPutPresignedUriInput {
             key: key.to_string(),
             start_time,

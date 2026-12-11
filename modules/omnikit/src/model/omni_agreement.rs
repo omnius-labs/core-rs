@@ -1,4 +1,4 @@
-use chrono::{DateTime, Utc};
+use jiff::Timestamp;
 use rand::rngs::SysRng;
 use rand_core::UnwrapErr;
 
@@ -7,7 +7,7 @@ use crate::prelude::*;
 use crate::generated::omni_agreement::*;
 
 impl OmniAgreement {
-    pub fn new(algorithm_type: OmniAgreementAlgorithmType, created_time: DateTime<Utc>) -> Result<Self> {
+    pub fn new(algorithm_type: OmniAgreementAlgorithmType, created_time: Timestamp) -> Result<Self> {
         let secret_key = x25519_dalek::StaticSecret::random_from_rng(&mut UnwrapErr(SysRng));
         let public_key = x25519_dalek::PublicKey::from(&secret_key);
 
@@ -67,7 +67,7 @@ mod tests {
 
     #[test]
     fn rejects_all_zero_shared_secret() -> TestResult {
-        let agreement = OmniAgreement::new(OmniAgreementAlgorithmType::X25519, Utc::now())?;
+        let agreement = OmniAgreement::new(OmniAgreementAlgorithmType::X25519, Timestamp::now())?;
         let mut public_key = agreement.gen_agreement_public_key();
         // Both encodings are low-order points whose X25519 result is all zero.
         for first_byte in [0, 1] {
@@ -82,7 +82,7 @@ mod tests {
 
     #[tokio::test]
     async fn simple_test() -> TestResult {
-        let example_time: DateTime<Utc> = DateTime::parse_from_rfc3339("2000-01-01T01:01:01Z")?.to_utc();
+        let example_time: Timestamp = "2000-01-01T01:01:01Z".parse()?;
         let agreement1 = OmniAgreement::new(OmniAgreementAlgorithmType::X25519, example_time)?;
         let agreement2 = OmniAgreement::new(OmniAgreementAlgorithmType::X25519, example_time)?;
 

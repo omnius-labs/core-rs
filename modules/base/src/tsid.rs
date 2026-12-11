@@ -2,7 +2,7 @@
 
 use std::fmt::Display;
 
-use chrono::{DateTime, Utc};
+use jiff::Timestamp;
 
 use crate::clock::Clock;
 
@@ -12,7 +12,7 @@ pub trait TsidProvider {
 
 pub struct TsidProviderImpl<TClock, TRng>
 where
-    TClock: Clock<Utc>,
+    TClock: Clock,
     TRng: rand::Rng,
 {
     clock: TClock,
@@ -21,13 +21,13 @@ where
 }
 
 pub struct Tsid {
-    pub timestamp: DateTime<Utc>,
+    pub timestamp: Timestamp,
     pub random_bytes: Vec<u8>,
 }
 
 impl<TSystemClock, TRng> TsidProviderImpl<TSystemClock, TRng>
 where
-    TSystemClock: Clock<Utc>,
+    TSystemClock: Clock,
     TRng: rand::Rng,
 {
     pub fn new(clock: TSystemClock, rng: TRng, random_byte_count: usize) -> Self {
@@ -37,7 +37,7 @@ where
 
 impl<TSystemClock, TRng> TsidProvider for TsidProviderImpl<TSystemClock, TRng>
 where
-    TSystemClock: Clock<Utc>,
+    TSystemClock: Clock,
     TRng: rand::Rng,
 {
     fn create(&mut self) -> Tsid {
@@ -50,8 +50,10 @@ where
 
 impl Display for Tsid {
     fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
-        let seconds = self.timestamp.timestamp();
-        let nanos = self.timestamp.timestamp_subsec_nanos();
+        // The ID format uses floor seconds with a nonnegative nanosecond field.
+        let total_nanos = self.timestamp.as_nanosecond();
+        let seconds = total_nanos.div_euclid(1_000_000_000);
+        let nanos = total_nanos.rem_euclid(1_000_000_000);
         let random_bytes_str = hex::encode(&self.random_bytes);
         write!(f, "{seconds}.{nanos:09}.{random_bytes_str}")
     }
@@ -66,13 +68,15 @@ mod tests {
 
     use super::*;
 
-    #[ignore]
-    #[tokio::test]
-    async fn print_test() -> TestResult<()> {
-        let clock = FakeClockUtc::new(DateTime::parse_from_rfc3339("2000-01-01T00:00:00Z")?.into());
+    #[test]
+    fn formats_a_pre_epoch_timestamp() -> TestResult {
+        let timestamp = "1969-12-31T23:59:59.500000001Z".parse()?;
+        let clock = FakeClockUtc::new(timestamp);
         let mut tsid_provider = TsidProviderImpl::new(clock, ChaCha20Rng::seed_from_u64(0), 16);
-        println!("{:}", tsid_provider.create());
+        let tsid = tsid_provider.create();
 
+        assert_eq!(tsid.timestamp, timestamp);
+        assert_eq!(tsid.to_string(), format!("-1.500000001.{}", hex::encode(&tsid.random_bytes)));
         Ok(())
     }
 }

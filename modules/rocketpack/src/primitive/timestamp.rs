@@ -1,6 +1,8 @@
-use chrono::{DateTime, Timelike, Utc};
+use jiff::Timestamp;
 
 use crate::{RocketPackDecoder, RocketPackDecoderError, RocketPackEncoder, RocketPackEncoderError, RocketPackStruct};
+
+const NANOS_PER_SECOND: i128 = 1_000_000_000;
 
 #[derive(Debug, Clone, PartialEq, Eq, PartialOrd, Ord)]
 pub struct Timestamp64 {
@@ -12,14 +14,15 @@ impl Timestamp64 {
         Timestamp64 { seconds }
     }
 
-    pub fn to_date_time(&self) -> Option<DateTime<Utc>> {
-        DateTime::<Utc>::from_timestamp(self.seconds, 0)
+    pub fn to_date_time(&self) -> Option<Timestamp> {
+        Timestamp::from_second(self.seconds).ok()
     }
 }
 
-impl From<DateTime<Utc>> for Timestamp64 {
-    fn from(value: DateTime<Utc>) -> Self {
-        Self::new(value.timestamp())
+impl From<Timestamp> for Timestamp64 {
+    fn from(value: Timestamp) -> Self {
+        // RocketPack seconds round down, including before the Unix epoch.
+        Self::new(value.as_nanosecond().div_euclid(NANOS_PER_SECOND) as i64)
     }
 }
 
@@ -51,14 +54,18 @@ impl Timestamp96 {
         Timestamp96 { seconds, nanos }
     }
 
-    pub fn to_date_time(&self) -> Option<DateTime<Utc>> {
-        DateTime::<Utc>::from_timestamp(self.seconds, self.nanos)
+    pub fn to_date_time(&self) -> Option<Timestamp> {
+        if i128::from(self.nanos) >= NANOS_PER_SECOND {
+            return None;
+        }
+        Timestamp::from_nanosecond(i128::from(self.seconds) * NANOS_PER_SECOND + i128::from(self.nanos)).ok()
     }
 }
 
-impl From<DateTime<Utc>> for Timestamp96 {
-    fn from(value: DateTime<Utc>) -> Self {
-        Self::new(value.timestamp(), value.nanosecond())
+impl From<Timestamp> for Timestamp96 {
+    fn from(value: Timestamp) -> Self {
+        let nanos = value.as_nanosecond().rem_euclid(NANOS_PER_SECOND) as u32;
+        Self::new(Timestamp64::from(value).seconds, nanos)
     }
 }
 
@@ -101,7 +108,6 @@ impl RocketPackStruct for Timestamp96 {
 
 #[cfg(test)]
 mod tests {
-    use chrono::{DateTime, Utc};
     use testresult::TestResult;
 
     use super::*;
@@ -117,7 +123,7 @@ mod tests {
 
     #[test]
     fn normal_timestamp64_test() -> TestResult {
-        let example_time: DateTime<Utc> = DateTime::parse_from_rfc3339("2000-01-01T01:01:01Z")?.to_utc();
+        let example_time: Timestamp = "2000-01-01T01:01:01Z".parse()?;
         let t = Timestamp64::from(example_time);
         let t2 = t.to_date_time().unwrap();
         assert_eq!(example_time, t2);
@@ -127,11 +133,31 @@ mod tests {
 
     #[test]
     fn normal_timestamp96_test() -> TestResult {
-        let example_time: DateTime<Utc> = DateTime::parse_from_rfc3339("2000-01-01T01:01:01.001Z")?.to_utc();
+        let example_time: Timestamp = "2000-01-01T01:01:01.001Z".parse()?;
         let t = Timestamp96::from(example_time);
         let t2 = t.to_date_time().unwrap();
         assert_eq!(example_time, t2);
 
         Ok(())
+    }
+
+    #[test]
+    fn pre_epoch_timestamp_uses_floor_seconds_and_positive_nanos() -> TestResult {
+        let timestamp: Timestamp = "1969-12-31T23:59:59.500000001Z".parse()?;
+        let timestamp64 = Timestamp64::from(timestamp);
+        let timestamp96 = Timestamp96::from(timestamp);
+
+        assert_eq!(timestamp64, Timestamp64::new(-1));
+        assert_eq!(timestamp64.to_date_time(), Some(Timestamp::from_second(-1)?));
+        assert_eq!(timestamp96, Timestamp96::new(-1, 500_000_001));
+        assert_eq!(timestamp96.to_date_time(), Some(timestamp));
+        Ok(())
+    }
+
+    #[test]
+    fn invalid_timestamp_components_return_none() {
+        assert_eq!(Timestamp64::new(i64::MAX).to_date_time(), None);
+        assert_eq!(Timestamp96::new(i64::MIN, 0).to_date_time(), None);
+        assert_eq!(Timestamp96::new(0, 1_000_000_000).to_date_time(), None);
     }
 }

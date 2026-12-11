@@ -1,6 +1,5 @@
 use std::collections::HashSet;
 
-use chrono::NaiveDateTime;
 use sqlx::SqlitePool;
 
 use crate::prelude::*;
@@ -11,8 +10,7 @@ impl SqliteMigrator {
     pub async fn migrate(db: &SqlitePool, requests: Vec<MigrationRequest>) -> Result<()> {
         Self::init(db).await?;
 
-        let histories = Self::get_migration_histories(db).await?;
-        let ignore_set: HashSet<String> = histories.iter().map(|n| n.name.clone()).collect();
+        let ignore_set: HashSet<String> = Self::get_applied_migration_names(db).await?.into_iter().collect();
 
         let requests: Vec<MigrationRequest> = requests.into_iter().filter(|x| !ignore_set.contains(x.name.as_str())).collect();
 
@@ -42,16 +40,9 @@ CREATE TABLE IF NOT EXISTS _migrations (
         Ok(())
     }
 
-    async fn get_migration_histories(db: &SqlitePool) -> Result<Vec<MigrationHistory>> {
-        let res: Vec<MigrationHistory> = sqlx::query_as(
-            r#"
-SELECT name, executed_at FROM _migrations
-"#,
-        )
-        .fetch_all(db)
-        .await?;
-
-        Ok(res)
+    async fn get_applied_migration_names(db: &SqlitePool) -> Result<Vec<String>> {
+        let names = sqlx::query_scalar("SELECT name FROM _migrations").fetch_all(db).await?;
+        Ok(names)
     }
 
     async fn execute_migration_queries(db: &SqlitePool, requests: Vec<MigrationRequest>) -> Result<()> {
@@ -93,13 +84,6 @@ INSERT INTO _migrations (name, queries) VALUES ($1, $2)
 pub struct MigrationRequest {
     pub name: String,
     pub queries: String,
-}
-
-#[derive(sqlx::FromRow)]
-struct MigrationHistory {
-    pub name: String,
-    #[allow(unused)]
-    pub executed_at: NaiveDateTime,
 }
 
 #[cfg(all(test, feature = "stable-test", feature = "sqlite"))]

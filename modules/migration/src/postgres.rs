@@ -1,6 +1,5 @@
 use std::collections::HashSet;
 
-use chrono::NaiveDateTime;
 use tracing::info;
 
 use crate::prelude::*;
@@ -35,8 +34,7 @@ impl PostgresMigrator {
     pub async fn migrate(&mut self) -> Result<()> {
         self.init().await?;
 
-        let histories: Vec<MigrationHistory> = self.get_migration_histories().await?;
-        let ignore_set: HashSet<String> = histories.iter().map(|n| n.file_name.clone()).collect();
+        let ignore_set: HashSet<String> = self.get_applied_migration_names().await?.into_iter().collect();
 
         let files: Vec<MigrationFile> = self.load_migration_files().await?;
         let files: Vec<MigrationFile> = files.into_iter().filter(|x| !ignore_set.contains(x.file_name.as_str())).collect();
@@ -96,23 +94,9 @@ CREATE TABLE IF NOT EXISTS _semaphores (
         Ok(results)
     }
 
-    async fn get_migration_histories(&self) -> Result<Vec<MigrationHistory>> {
-        let mut results: Vec<MigrationHistory> = Vec::new();
-
-        let query = "\
-SELECT file_name, executed_at FROM _migrations
-";
-        let rows = self.client.query(query, &[]).await?;
-
-        for row in rows {
-            let result = MigrationHistory {
-                file_name: row.get("file_name"),
-                executed_at: row.get("executed_at"),
-            };
-            results.push(result);
-        }
-
-        Ok(results)
+    async fn get_applied_migration_names(&self) -> Result<Vec<String>> {
+        let rows = self.client.query("SELECT file_name FROM _migrations", &[]).await?;
+        Ok(rows.into_iter().map(|row| row.get("file_name")).collect())
     }
 
     async fn execute_migration_queries(&mut self, files: Vec<MigrationFile>) -> Result<()> {
@@ -158,10 +142,4 @@ DELETE FROM _semaphores WHERE username = $1
 struct MigrationFile {
     pub file_name: String,
     pub queries: String,
-}
-
-struct MigrationHistory {
-    pub file_name: String,
-    #[allow(unused)]
-    pub executed_at: NaiveDateTime,
 }

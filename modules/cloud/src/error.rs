@@ -107,8 +107,9 @@ impl From<std::io::Error> for Error {
     }
 }
 
-impl From<chrono::OutOfRangeError> for Error {
-    fn from(e: chrono::OutOfRangeError) -> Self {
+#[cfg(feature = "aws")]
+impl From<jiff::Error> for Error {
+    fn from(e: jiff::Error) -> Self {
         Error::from_error(e, ErrorKind::TimeError).with_message("out of range")
     }
 }

@@ -1,6 +1,5 @@
 use std::{pin::Pin, sync::Arc, time::Duration, vec};
 
-use chrono::Utc;
 use parking_lot::Mutex;
 use tokio::io::{AsyncRead, AsyncWrite, ReadHalf, WriteHalf};
 use tokio_util::bytes::{Buf as _, Bytes, BytesMut};
@@ -86,7 +85,7 @@ where
         signer: Option<OmniSigner>,
         require_peer_signature: bool,
         max_clock_skew: Duration,
-        clock: Arc<dyn Clock<Utc> + Send + Sync>,
+        clock: Arc<dyn Clock + Send + Sync>,
         rng: Arc<Mutex<dyn rand::Rng + Send + Sync>>,
     ) -> Result<Self> {
         let (reader, writer) = tokio::io::split(stream);
