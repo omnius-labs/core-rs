@@ -19,4 +19,4 @@ proc-macro2 = { version = "1.0.106", features = ["span-locations"] }
 serde = { version = "1.0.228", features = ["derive"] }
 syn = { version = "3.0.3", features = ["full"] }
 toml = "1.0.6"
-walkdir = "2.5.0"
+walkdir = "3.1.1"
