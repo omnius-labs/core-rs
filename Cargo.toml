@@ -69,7 +69,7 @@ axum-extra = "0.12.6"
 jiff = { version = "1.0.3", features = ["serde"] }
 serde = { version = "1.0.228", features = ["derive", "rc"] }
 serde_json = "1.0.150"
-testcontainers = "0.28.0"
+testcontainers = "0.29.1"
 tokio = { version = "1.52.3", features = ["full"] }
 tokio-util = { version = "0.7.20", features = ["full"] }
 tokio-stream = "0.1.18"
