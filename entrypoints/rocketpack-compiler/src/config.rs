@@ -91,15 +91,6 @@ struct GraphLoader {
 }
 
 impl AppConfig {
-    #[cfg_attr(not(test), allow(dead_code, reason = "used by focused config tests; graph loading is the production entry point"))]
-    pub async fn load(path: impl AsRef<Path>) -> Result<Self, ConfigError> {
-        let path = path.as_ref();
-        let contents = tokio::fs::read_to_string(path).await?;
-        let config = Self::from_yaml(&contents)?;
-        validate_manifest_header(&config, path)?;
-        Ok(config)
-    }
-
     pub fn from_yaml(yaml: &str) -> Result<Self, ConfigError> {
         let config: Self = from_str(yaml)?;
         if config.version != 1 {
@@ -262,15 +253,6 @@ mod tests {
     use testresult::TestResult;
 
     use super::*;
-
-    #[tokio::test]
-    async fn config_load_test() -> TestResult {
-        let config_path = Path::new("../rocketpack-compiled-example/showcase/rocketpack.yaml");
-        let config = AppConfig::load(config_path).await?;
-        assert_eq!(config.version, 1);
-        assert_eq!(config.name, "rocketpack-showcase-schema");
-        Ok(())
-    }
 
     #[tokio::test]
     async fn dependency_graph() -> TestResult {
