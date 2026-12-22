@@ -3,6 +3,8 @@ mod config;
 mod marker;
 mod report;
 mod source_file;
+mod test_code;
+mod test_hook;
 
 use std::{env, process::ExitCode};
 
@@ -46,7 +48,7 @@ fn main() -> ExitCode {
     } else {
         println!();
         println!(
-            "lint-style: {} error(s), {} allow, {} debt. see docs/coding/rust.md",
+            "lint-style: {} error(s), {} allow, {} debt. see docs/coding/rust/ in core-rs",
             report.errors.len(),
             report.allow_count,
             report.debts.len()
