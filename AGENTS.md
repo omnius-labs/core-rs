@@ -2,8 +2,8 @@
 
 This repository is English-based. Write documentation, comments, and commit messages in English.
 
-Read [docs/coding/rust.md](./docs/coding/rust.md) before changing Rust.
-This document is the canonical convention shared by the omnius-labs Rust repositories; when changing chapters 2 to 4, keep the other repositories' copies identical.
+Read [docs/coding/rust/structure.md](./docs/coding/rust/structure.md) before changing Rust, and [docs/coding/rust/testing.md](./docs/coding/rust/testing.md) before adding or changing tests.
+The other omnius-labs Rust repositories read these files through their core-rs submodule, so keep them free of rules that apply only to core-rs.
 
 Run the following command for verification.
 
