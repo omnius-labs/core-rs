@@ -6,7 +6,7 @@ use std::{
 
 use anyhow::{Context as _, Result};
 
-use crate::marker::Marker;
+use crate::marker::{Marker, MarkerKey};
 
 pub struct SourceFile {
     display_path: PathBuf,
@@ -22,7 +22,7 @@ impl SourceFile {
         Self::parse(display_path, &text)
     }
 
-    fn parse(display_path: &Path, text: &str) -> Result<Self> {
+    pub fn parse(display_path: &Path, text: &str) -> Result<Self> {
         let ast = syn::parse_file(text).with_context(|| format!("failed to parse {}", display_path.display()))?;
         let lines: Vec<String> = text.lines().map(str::to_string).collect();
         let markers = lines
@@ -51,21 +51,30 @@ impl SourceFile {
         &self.markers
     }
 
-    pub fn marker_above(&self, line: usize) -> Option<(usize, &Result<Marker, String>)> {
+    pub fn line(&self, line: usize) -> &str {
+        line.checked_sub(1).and_then(|index| self.lines.get(index)).map_or("", |text| text.trim())
+    }
+
+    /// Finds the marker of `key` above a declaration, passing over attributes, doc comments, and markers of other keys.
+    pub fn marker_above(&self, line: usize, key: MarkerKey) -> Option<(usize, &Result<Marker, String>)> {
         let mut index = line.checked_sub(1)?;
         while index > 0 {
+            if let Some(marker) = self.markers.get(&index) {
+                match marker {
+                    Ok(other) if other.key() != key => {
+                        index -= 1;
+                        continue;
+                    }
+                    _ => return Some((index, marker)),
+                }
+            }
             let trimmed = self.lines.get(index - 1)?.trim();
             if trimmed.is_empty() || trimmed.starts_with("#[") || trimmed.starts_with("#![") || trimmed.starts_with("///") || trimmed.starts_with("//!") {
                 index -= 1;
                 continue;
             }
-            return self.markers.get(&index).map(|marker| (index, marker));
+            return None;
         }
         None
-    }
-
-    #[cfg(test)]
-    pub fn for_test(text: &str) -> Self {
-        Self::parse(Path::new("test.rs"), text).expect("test source must parse")
     }
 }

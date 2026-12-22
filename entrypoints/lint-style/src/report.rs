@@ -31,11 +31,6 @@ impl Finding {
             message: message.into(),
         }
     }
-
-    #[cfg(test)]
-    pub fn message(&self) -> &str {
-        &self.message
-    }
 }
 
 impl fmt::Display for Finding {
