@@ -6,7 +6,8 @@ This document defines what to test, how to write tests, and how production code 
 It applies to the same repositories and paths as [structure.md](./structure.md).
 
 Tests cost reading and maintenance like any other code.
-A test earns that cost by failing when a behavior someone relies on breaks, and by staying green when only the implementation changes.
+A test can earn that cost only if it fails when a behavior someone relies on breaks, and stays green when only the implementation changes.
+Section 2.3 says for which behaviors the cost is worth paying.
 
 ## 2. What to test
 
@@ -29,11 +30,32 @@ A test may look at internal state or cause a failure on purpose only when it pro
 State the reason in a comment on the test.
 Chapter 3 still applies: the test causes the failure from outside the production code.
 
-### 2.3 When to add, change, and delete tests
+### 2.3 Which behaviors deserve a test
 
-- Before adding a test, look for one that covers the same behavior, and change it or add a row to its table.
+Prefer fewer tests, even when a check is lost.
+When a breakage is noticed at once and is easy to fix, a test for it does not earn its cost, even if no other test checks the behavior.
+
+Add or keep a test only when it guards one of the following.
+
+- data that must not be lost or corrupted, concurrency, or compatibility of stored data or of a wire format
+- authentication, and what a user is allowed to see
+- the main success and a representative failure of a feature
+- a bug that happened before
+- a breakage that is hard to notice, such as a condition that is silently ignored, a result that is wrongly empty or unchanged, or work that silently becomes slower
+
+Keep one example when one is enough to notice the breakage.
+When only internal state shows the breakage, 2.2 decides.
+
+A behavior is covered by another test only if that test fails when the behavior breaks.
+When it is not clear from the code, break the production code for a moment and run the test.
+
+### 2.4 When to add, change, and delete tests
+
+- Before adding a test, check that 2.3 lists what it guards.
+- Then look for a test that covers the same behavior, and change it or add a row to its table.
 - A bug fix adds one test that reproduces the bug. If changing an existing test reproduces it, do not add another.
 - A change that alters or removes a behavior updates or deletes its tests in the same pull request.
+- A pull request that deletes a test says which check is lost and why that is acceptable, or which test still makes the check.
 
 ## 3. No test hooks in production code
 
