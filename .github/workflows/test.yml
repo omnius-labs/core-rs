@@ -47,6 +47,21 @@ jobs:
         uses: Swatinem/rust-cache@v2.9.3
         with:
           shared-key: " ${{ matrix.os }}-test"
+          cache-targets: "false"
+          save-if: ${{ github.ref == 'refs/heads/main' }}
+
+      - name: Setup kache
+        uses: kunobi-ninja/kache-action@a4e048218bb20d769640f2620a28987cc2361edd
+        with:
+          version: "2.6.0"
+          cache-key-prefix: kache-${{ matrix.os }}-test
+          cache-key-salt: ${{ github.sha }}
+          save-cache: ${{ github.ref == 'refs/heads/main' }}
+          cache-executables: "true"
+          cache-c-cpp: "true"
+          cache-dir: ${{ runner.temp }}/kache
+          pr-comment: "false"
+          job-summary: "true"
 
       - name: Lint
         run: cargo make lint
