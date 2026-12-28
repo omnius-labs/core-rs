@@ -5,6 +5,8 @@ mod report;
 mod source_file;
 mod test_code;
 mod test_hook;
+mod use_group;
+mod workspace_crates;
 
 use std::{env, process::ExitCode};
 

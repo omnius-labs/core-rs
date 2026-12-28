@@ -10,10 +10,12 @@ use walkdir::WalkDir;
 use crate::{
     config::Config,
     marker::{Marker, MarkerKey, MarkerKind},
-    report::{CheckReport, Finding},
+    report::CheckReport,
     source_file::SourceFile,
     test_code::{TestCfg, TestPaths},
     test_hook::TestHookFinder,
+    use_group::UseGroupChecker,
+    workspace_crates::WorkspaceCrates,
 };
 
 pub struct Checker {
@@ -30,6 +32,8 @@ impl Checker {
     }
 
     pub fn run(self) -> anyhow::Result<CheckReport> {
+        let workspace_crates = WorkspaceCrates::load(&self.base)?;
+        let use_group_checker = UseGroupChecker::new(&workspace_crates);
         let mut sources = Vec::new();
         let mut test_paths = TestPaths::default();
         let mut walker = WalkDir::new(&self.base).sort_by_file_name().into_iter();
@@ -58,17 +62,18 @@ impl Checker {
 
         let mut report = CheckReport::default();
         for (path, source) in &sources {
-            Self::check_source(source, test_paths.contains(path), &mut report);
+            Self::check_source(source, test_paths.contains(path), &use_group_checker, &mut report);
         }
         Ok(report)
     }
 
-    fn check_source(source: &SourceFile, is_test: bool, report: &mut CheckReport) {
+    fn check_source(source: &SourceFile, is_test: bool, use_group_checker: &UseGroupChecker<'_>, report: &mut CheckReport) {
         let mut consumed_markers = BTreeSet::new();
         Self::check_items(source, &source.ast().items, is_test, &mut consumed_markers, report);
         if !is_test {
             Self::check_test_hooks(source, &mut consumed_markers, report);
         }
+        use_group_checker.check(source, report);
 
         for (line, marker) in source.markers() {
             if consumed_markers.contains(line) {
@@ -78,7 +83,7 @@ impl Checker {
                 Ok(_) => "marker is not attached to a checked free function or test hook".to_string(),
                 Err(error) => format!("invalid omnius-lint marker: {error}"),
             };
-            report.errors.push(Finding::error(source.display_path().to_path_buf(), *line, message));
+            report.errors.push(source.error(*line, message));
         }
     }
 
@@ -92,19 +97,13 @@ impl Checker {
                     let line = function.sig.fn_token.span().start().line;
                     let subject = format!("fn {}", function.sig.ident);
                     let Some((marker_line, marker)) = source.marker_above(line, MarkerKey::FreeFn) else {
-                        report
-                            .errors
-                            .push(Finding::error(source.display_path().to_path_buf(), line, format!("unmarked free function: {subject}")));
+                        report.errors.push(source.error(line, format!("unmarked free function: {subject}")));
                         continue;
                     };
                     consumed_markers.insert(marker_line);
                     match marker {
                         Ok(marker) => Self::record_marker(source, line, &subject, marker, report),
-                        Err(error) => report.errors.push(Finding::error(
-                            source.display_path().to_path_buf(),
-                            marker_line,
-                            format!("invalid omnius-lint marker: {error}"),
-                        )),
+                        Err(error) => report.errors.push(source.error(marker_line, format!("invalid omnius-lint marker: {error}"))),
                     }
                 }
                 Item::Mod(module) => {
@@ -122,21 +121,13 @@ impl Checker {
         for line in TestHookFinder::find(source.ast()) {
             let subject = format!("test hook `{}`", source.line(line));
             let Some((marker_line, marker)) = source.marker_above(line, MarkerKey::TestHook) else {
-                report.errors.push(Finding::error(
-                    source.display_path().to_path_buf(),
-                    line,
-                    format!("test-only code in production: {subject}"),
-                ));
+                report.errors.push(source.error(line, format!("test-only code in production: {subject}")));
                 continue;
             };
             let first_use = consumed_markers.insert(marker_line);
             match marker {
                 Ok(marker) => Self::record_marker(source, line, &subject, marker, report),
-                Err(error) if first_use => report.errors.push(Finding::error(
-                    source.display_path().to_path_buf(),
-                    marker_line,
-                    format!("invalid omnius-lint marker: {error}"),
-                )),
+                Err(error) if first_use => report.errors.push(source.error(marker_line, format!("invalid omnius-lint marker: {error}"))),
                 Err(_) => {}
             }
         }
@@ -145,9 +136,7 @@ impl Checker {
     fn record_marker(source: &SourceFile, line: usize, subject: &str, marker: &Marker, report: &mut CheckReport) {
         match marker.kind() {
             MarkerKind::Allow => report.allow_count += 1,
-            MarkerKind::Debt => report
-                .debts
-                .push(Finding::debt(source.display_path().to_path_buf(), line, format!("{subject} -- {}", marker.reason()))),
+            MarkerKind::Debt => report.debts.push(source.debt(line, format!("{subject} -- {}", marker.reason()))),
         }
     }
 }
@@ -156,14 +145,16 @@ impl Checker {
 mod tests {
     use std::path::Path;
 
-    use crate::{config::Config, source_file::SourceFile};
+    use crate::{config::Config, source_file::SourceFile, use_group::UseGroupChecker, workspace_crates::WorkspaceCrates};
 
     use super::{CheckReport, Checker};
 
     fn check(text: &str) -> CheckReport {
         let source = SourceFile::parse(Path::new("test.rs"), text).expect("test source must parse");
+        let workspace_crates = WorkspaceCrates::new(Vec::<&str>::new());
+        let use_group_checker = UseGroupChecker::new(&workspace_crates);
         let mut report = CheckReport::default();
-        Checker::check_source(&source, false, &mut report);
+        Checker::check_source(&source, false, &use_group_checker, &mut report);
         report
     }
 

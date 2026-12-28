@@ -3,7 +3,6 @@ mod listener;
 mod stream;
 
 use crate::generated::omni_remoting::{HelloMessage, OmniRemotingVersion};
-
 pub use caller::*;
 pub use listener::*;
 pub use stream::*;

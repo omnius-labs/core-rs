@@ -31,8 +31,9 @@ pub trait RocketPackStruct {
 mod tests {
     use std::{collections::BTreeMap, rc::Rc};
 
-    use crate::{RocketPackDecoder, RocketPackDecoderError, RocketPackEncoder, RocketPackEncoderError, RocketPackStruct};
     use testresult::TestResult;
+
+    use crate::{RocketPackDecoder, RocketPackDecoderError, RocketPackEncoder, RocketPackEncoderError, RocketPackStruct};
 
     #[test]
     fn normal_test() -> TestResult {

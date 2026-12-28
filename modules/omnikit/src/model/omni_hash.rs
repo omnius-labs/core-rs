@@ -2,9 +2,8 @@ use std::str::FromStr;
 
 use sha3::{Digest, Sha3_256};
 
-use crate::{prelude::*, service::converter::OmniBase};
-
 use crate::generated::omni_hash::*;
+use crate::{prelude::*, service::converter::OmniBase};
 
 impl OmniHash {
     pub fn compute_hash<V>(typ: OmniHashAlgorithmType, bytes: V) -> Self

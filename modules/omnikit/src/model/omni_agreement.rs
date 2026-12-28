@@ -2,9 +2,8 @@ use jiff::Timestamp;
 use rand::rngs::SysRng;
 use rand_core::UnwrapErr;
 
-use crate::prelude::*;
-
 use crate::generated::omni_agreement::*;
+use crate::prelude::*;
 
 impl OmniAgreement {
     pub fn new(algorithm_type: OmniAgreementAlgorithmType, created_time: Timestamp) -> Result<Self> {

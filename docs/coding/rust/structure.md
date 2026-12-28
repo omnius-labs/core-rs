@@ -6,7 +6,7 @@ This document defines where responsibilities go in the hand-written Rust code of
 The intended readers are the developers and AI agents who change Rust in core-rs or in a repository that includes core-rs as a submodule.
 
 rustfmt checks formatting, and clippy checks common errors.
-This document covers only the responsibility boundaries between types, functions, and modules that those do not judge.
+This document covers only the responsibility boundaries between types, functions, and modules that those do not judge, and the grouping of `use` declarations.
 [testing.md](./testing.md) covers tests.
 
 The other repositories read this file through their core-rs submodule and do not keep a copy.
@@ -16,7 +16,7 @@ The conventions and the checker therefore always come from the same commit.
 
 | Document | Owns |
 | --- | --- |
-| This document | Where responsibilities go in Rust, exceptions for free functions, and how to check |
+| This document | Where responsibilities go in Rust, exceptions for free functions, use declaration groups, and how to check |
 | [testing.md](./testing.md) | What to test, how to write tests, and the ban on test hooks in production code |
 | The design document of each repository | Feature design, invariants, and adopted rationale |
 | The issue document of each repository | Clear bugs confirmed in the code |
@@ -33,7 +33,7 @@ This document does not cover the following code.
 
 | Out of scope | Reason |
 | --- | --- |
-| Test modules, test functions, and integration tests | [testing.md](./testing.md) covers them |
+| Test modules, test functions, and integration tests | [testing.md](./testing.md) covers them, except for the use declaration groups in chapter 5 |
 | `fn main` | The entrypoint the language requires |
 
 ## 2. Owners of behavior
@@ -157,7 +157,37 @@ unit structs, related functions without self, file concept boundaries, dependenc
 
 The checker implementation lives in core-rs's `entrypoints/lint-style`.
 
-## 5. Check commands
+## 5. Use declarations
+
+### 5.1 Groups and order
+
+Module-level `use` and `pub use` declarations are grouped by the root of their path and ordered as follows.
+Put exactly one blank line between groups and no blank line inside a group.
+
+| Order | Group | Paths |
+| --- | --- | --- |
+| 1 | standard library | `std`, `core`, `alloc` |
+| 2 | third-party crates | crates that are not workspace members or local modules |
+| 3 | workspace crates | packages of the workspace members in the root `Cargo.toml` |
+| 4 | crate | `crate` and modules declared with `mod` in the same module |
+| 5 | self | `self` |
+| 6 | super | `super` |
+
+Every maximal run of `use` items separated by other items is checked on its own.
+Blank lines, attributes, and comments do not split a run.
+`use` items inside function bodies are not checked.
+
+The checker reports an error when groups are out of order, when a group boundary does not have exactly one blank line, when a blank line splits a group, or when one `use` item mixes multiple groups.
+
+A bare path is treated as crate-local only when the same module declares it with `mod`.
+Bare paths to other local items, such as enums, are classified as third-party crates.
+
+### 5.2 Checking use declarations
+
+`cargo make lint-style` checks the use declaration groups of module scope, including inline modules, test modules, and integration tests.
+It reads the `members` and `exclude` entries of the workspace from the root `Cargo.toml` to build the workspace crate group.
+
+## 6. Check commands
 
 Run the following commands in the workspace root, which is the directory that has `lint-style.toml`.
 
@@ -166,5 +196,5 @@ cargo make lint-style
 cargo make lint
 ```
 
-`cargo make lint-style` checks the free function markers of this document and the test hooks of [testing.md](./testing.md).
+`cargo make lint-style` checks the free function markers of this document, the test hooks of [testing.md](./testing.md), and the use declaration groups in chapter 5.
 `cargo make lint` runs rustfmt, clippy, and `lint-style`, and CI uses the same command.

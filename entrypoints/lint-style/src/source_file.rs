@@ -6,7 +6,10 @@ use std::{
 
 use anyhow::{Context as _, Result};
 
-use crate::marker::{Marker, MarkerKey};
+use crate::{
+    marker::{Marker, MarkerKey},
+    report::Finding,
+};
 
 pub struct SourceFile {
     display_path: PathBuf,
@@ -43,16 +46,27 @@ impl SourceFile {
         &self.ast
     }
 
-    pub fn display_path(&self) -> &Path {
-        &self.display_path
-    }
-
     pub fn markers(&self) -> &BTreeMap<usize, Result<Marker, String>> {
         &self.markers
     }
 
     pub fn line(&self, line: usize) -> &str {
         line.checked_sub(1).and_then(|index| self.lines.get(index)).map_or("", |text| text.trim())
+    }
+
+    /// Counts the blank lines strictly between two 1-based line numbers.
+    pub fn blank_lines_between(&self, after_line: usize, before_line: usize) -> usize {
+        self.lines
+            .get(after_line..before_line.saturating_sub(1))
+            .map_or(0, |lines| lines.iter().filter(|line| line.trim().is_empty()).count())
+    }
+
+    pub fn error(&self, line: usize, message: impl Into<String>) -> Finding {
+        Finding::error(self.display_path.clone(), line, message)
+    }
+
+    pub fn debt(&self, line: usize, message: impl Into<String>) -> Finding {
+        Finding::debt(self.display_path.clone(), line, message)
     }
 
     /// Finds the marker of `key` above a declaration, passing over attributes, doc comments, and markers of other keys.

@@ -5,7 +5,6 @@ mod stream;
 mod util;
 
 use crate::generated::omni_secure::{AuthType, ProfileMessage};
-
 use auth::*;
 use decoder::*;
 use encoder::*;
@@ -26,9 +25,9 @@ mod tests {
     use testresult::TestResult;
     use tokio::{net::TcpListener, time::sleep};
     use tokio_stream::StreamExt as _;
+    use tokio_util::bytes::Bytes;
 
     use omnius_core_base::clock::FakeClockUtc;
-    use tokio_util::bytes::Bytes;
 
     use crate::{
         prelude::*,
