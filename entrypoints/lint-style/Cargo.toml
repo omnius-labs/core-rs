@@ -15,6 +15,7 @@ path = "src/main.rs"
 # In particular, without the span-locations feature of proc-macro2, line numbers become 0.
 [dependencies]
 anyhow = "1.0.101"
+glob = "0.3.4"
 proc-macro2 = { version = "1.0.106", features = ["span-locations"] }
 serde = { version = "1.0.228", features = ["derive"] }
 syn = { version = "3.0.3", features = ["full", "visit"] }
