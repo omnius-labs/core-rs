@@ -75,6 +75,7 @@ pub enum ErrorKind {
 
     InvalidFormat,
     EndOfStream,
+    Timeout,
     UnsupportedType,
     AlreadyConnected,
     NotConnected,
@@ -90,6 +91,7 @@ impl std::fmt::Display for ErrorKind {
 
             ErrorKind::InvalidFormat => write!(fmt, "invalid_format"),
             ErrorKind::EndOfStream => write!(fmt, "end_of_stream"),
+            ErrorKind::Timeout => write!(fmt, "timeout"),
             ErrorKind::UnsupportedType => write!(fmt, "unsupported_type"),
             ErrorKind::AlreadyConnected => write!(fmt, "already_connected"),
             ErrorKind::NotConnected => write!(fmt, "not_connected"),
