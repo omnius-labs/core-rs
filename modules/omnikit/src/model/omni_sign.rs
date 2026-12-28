@@ -6,9 +6,8 @@ use rand::rngs::SysRng;
 use rand_core::UnwrapErr;
 use sha3::{Digest, Sha3_256};
 
-use crate::{prelude::*, service::converter::OmniBase};
-
 use crate::generated::omni_sign::*;
+use crate::{prelude::*, service::converter::OmniBase};
 
 impl OmniSigner {
     /// A signer or certificate name is a handle of 0–32 bytes of `[A-Za-z0-9._-]`.
@@ -140,8 +139,9 @@ impl std::fmt::Display for OmniCert {
 
 #[cfg(test)]
 mod tests {
-    use omnius_core_rocketpack::RocketPackStruct;
     use testresult::TestResult;
+
+    use omnius_core_rocketpack::RocketPackStruct;
 
     use super::*;
 

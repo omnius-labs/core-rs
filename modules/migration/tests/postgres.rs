@@ -1,9 +1,10 @@
 #[cfg(all(test, feature = "stable-test", feature = "postgres"))]
 mod tests {
-    use omnius_core_migration::postgres::PostgresMigrator;
-    use omnius_core_testkit::containers::postgres::PostgresContainer;
     use serial_test::serial;
     use testresult::TestResult;
+
+    use omnius_core_migration::postgres::PostgresMigrator;
+    use omnius_core_testkit::containers::postgres::PostgresContainer;
 
     const POSTGRES_VERSION: &str = "15.1";
 

@@ -293,10 +293,11 @@ where
 #[cfg(test)]
 mod tests {
     use jiff::Timestamp;
-    use omnius_core_base::clock::FakeClockUtc;
     use rand::{SeedableRng as _, rngs::ChaCha20Rng};
     use testresult::TestResult;
     use tokio::{io::DuplexStream, time::timeout};
+
+    use omnius_core_base::clock::FakeClockUtc;
 
     use crate::{generated::omni_sign::OmniSignType, service::connection::secure::OmniSecureStream};
 
