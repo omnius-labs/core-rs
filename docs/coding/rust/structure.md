@@ -6,7 +6,7 @@ This document defines where responsibilities go in the hand-written Rust code of
 The intended readers are the developers and AI agents who change Rust in core-rs or in a repository that includes core-rs as a submodule.
 
 rustfmt checks formatting, and clippy checks common errors.
-This document covers only the responsibility boundaries between types, functions, and modules that those do not judge, and the grouping of `use` declarations.
+This document covers only the responsibility boundaries between types, functions, and modules that those do not judge, the grouping of `use` declarations, and re-exports.
 [testing.md](./testing.md) covers tests.
 
 The other repositories read this file through their core-rs submodule and do not keep a copy.
@@ -16,7 +16,7 @@ The conventions and the checker therefore always come from the same commit.
 
 | Document | Owns |
 | --- | --- |
-| This document | Where responsibilities go in Rust, exceptions for free functions, use declaration groups, and how to check |
+| This document | Where responsibilities go in Rust, exceptions for free functions, use declaration groups, re-exports, and how to check |
 | [testing.md](./testing.md) | What to test, how to write tests, and the ban on test hooks in production code |
 | The design document of each repository | Feature design, invariants, and adopted rationale |
 | The issue document of each repository | Clear bugs confirmed in the code |
@@ -187,7 +187,61 @@ Bare paths to other local items, such as enums, are classified as third-party cr
 `cargo make lint-style` checks the use declaration groups of module scope, including inline modules, test modules, and integration tests.
 It reads the `members` and `exclude` entries of the workspace from the root `Cargo.toml` to build the workspace crate group.
 
-## 6. Check commands
+## 6. Re-exports
+
+### 6.1 One path per item
+
+Each item has one path that code outside its module uses.
+A second path lets the same type be imported in two ways, and hides which feature owns it.
+
+A re-export moves an item up one level, from a private child module to its direct parent.
+It hides how the parent is split into files.
+
+```rust
+// listing.rs
+mod scope;
+
+pub use scope::*;
+```
+
+A module that groups features declares them as public modules and does not re-export their contents.
+
+```rust
+// shape to avoid
+mod listing;
+pub use listing::*;
+
+// shape with one path per item, such as service::listing::Scope
+pub mod listing;
+```
+
+Do not forward an item through several modules, and do not re-export the contents of a module that is itself visible.
+
+### 6.2 Exceptions
+
+The following may give an item a second path.
+
+- `Error`, `ErrorKind`, and `Result` at the crate root and in the crate's prelude
+- the items of a private layer that appear in the crate's public API, re-exported from a public module
+
+The second kind lists each name instead of using a glob, so that a new item in the private layer does not become public unnoticed.
+Code inside the crate uses the path of the private layer.
+
+A prelude does not re-export the crate's other types.
+It may re-export items of external crates that most modules use, such as locks and logging macros.
+
+### 6.3 Visibility
+
+In a module that is visible outside the crate, a glob re-export publishes every `pub` item of the child module.
+There, declare a type, trait, function, or constant `pub(crate)` when neither another crate nor the signature of a public item uses it.
+
+### 6.4 Where this applies
+
+This chapter applies to new code and to modules whose re-exports a change touches.
+Existing re-exports elsewhere do not need to change at once.
+The checker does not cover it, so it is confirmed by review.
+
+## 7. Check commands
 
 Run the following commands in the workspace root, which is the directory that has `lint-style.toml`.
 
