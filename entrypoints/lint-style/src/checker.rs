@@ -12,6 +12,7 @@ use crate::{
     marker::{Marker, MarkerKey, MarkerKind},
     report::CheckReport,
     source_file::SourceFile,
+    sql_use::SqlUseFinder,
     test_code::{TestCfg, TestPaths},
     test_hook::TestHookFinder,
     use_group::UseGroupChecker,
@@ -72,6 +73,7 @@ impl Checker {
         Self::check_items(source, &source.ast().items, is_test, &mut consumed_markers, report);
         if !is_test {
             Self::check_test_hooks(source, &mut consumed_markers, report);
+            Self::check_sql_uses(source, &mut consumed_markers, report);
         }
         use_group_checker.check(source, report);
 
@@ -80,7 +82,7 @@ impl Checker {
                 continue;
             }
             let message = match marker {
-                Ok(_) => "marker is not attached to a checked free function or test hook".to_string(),
+                Ok(_) => "marker is not attached to a checked free function, test hook, or use of SQL".to_string(),
                 Err(error) => format!("invalid omnius-lint marker: {error}"),
             };
             report.errors.push(source.error(*line, message));
@@ -129,6 +131,29 @@ impl Checker {
                 Ok(marker) => Self::record_marker(source, line, &subject, marker, report),
                 Err(error) if first_use => report.errors.push(source.error(marker_line, format!("invalid omnius-lint marker: {error}"))),
                 Err(_) => {}
+            }
+        }
+    }
+
+    /// Checks the SQL outside repo types. One marker above a function, or above its `impl`, covers all the SQL in it.
+    fn check_sql_uses(source: &SourceFile, consumed_markers: &mut BTreeSet<usize>, report: &mut CheckReport) {
+        for sql in SqlUseFinder::find(source.ast()) {
+            let marker = [sql.function_line, sql.impl_line]
+                .into_iter()
+                .flatten()
+                .find_map(|line| source.marker_above(line, MarkerKey::Sql).map(|marker| (line, marker)));
+            let Some((line, (marker_line, marker))) = marker else {
+                report
+                    .errors
+                    .push(source.error(sql.line, format!("SQL outside a `*Repo` type: `{}`", source.line(sql.line))));
+                continue;
+            };
+            if !consumed_markers.insert(marker_line) {
+                continue;
+            }
+            match marker {
+                Ok(marker) => Self::record_marker(source, line, &format!("SQL in `{}`", source.line(line)), marker, report),
+                Err(error) => report.errors.push(source.error(marker_line, format!("invalid omnius-lint marker: {error}"))),
             }
         }
     }
@@ -303,6 +328,47 @@ fn helper() {}
         );
         assert_eq!(report.errors.len(), 1);
         assert!(report.errors[0].to_string().contains("unknown marker key"));
+    }
+
+    #[test]
+    fn rejects_unmarked_sql_and_accepts_one_marker_for_a_function_or_an_impl() {
+        let report = check(
+            r#"
+impl Service {
+    fn unmarked() {
+        sqlx::query("");
+    }
+
+    // omnius-lint:debt(sql) move to ServiceRepo
+    fn marked() {
+        sqlx::query("");
+        sqlx::query("");
+    }
+}
+
+// omnius-lint:allow(sql) runs the migrations of every repo
+impl Migrator {
+    fn first() {
+        sqlx::query("");
+    }
+
+    fn second() {
+        sqlx::query("");
+    }
+}
+"#,
+        );
+        let errors: Vec<String> = report.errors.iter().map(ToString::to_string).collect();
+        assert_eq!(errors.len(), 1, "{errors:?}");
+        assert!(errors[0].contains(":4: [error] SQL outside a `*Repo` type"), "{errors:?}");
+        assert_eq!((report.allow_count, report.debts.len()), (1, 1));
+    }
+
+    #[test]
+    fn rejects_a_sql_marker_where_no_sql_runs() {
+        let report = check("// omnius-lint:allow(sql) reason\nimpl UserRepo { fn a() { sqlx::query(\"\"); } }");
+        assert_eq!(report.errors.len(), 1);
+        assert!(report.errors[0].to_string().contains("not attached"));
     }
 
     #[test]

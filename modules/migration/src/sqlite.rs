@@ -6,6 +6,7 @@ use crate::prelude::*;
 
 pub struct SqliteMigrator;
 
+// omnius-lint:allow(sql) applies the migrations that each repo passes, and keeps their history in the same database
 impl SqliteMigrator {
     pub async fn migrate(db: &SqlitePool, requests: Vec<MigrationRequest>) -> Result<()> {
         Self::init(db).await?;

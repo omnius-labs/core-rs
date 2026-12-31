@@ -3,6 +3,7 @@ mod config;
 mod marker;
 mod report;
 mod source_file;
+mod sql_use;
 mod test_code;
 mod test_hook;
 mod use_group;

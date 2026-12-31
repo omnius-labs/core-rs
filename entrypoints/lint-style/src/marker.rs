@@ -7,6 +7,7 @@ pub enum MarkerKind {
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum MarkerKey {
     FreeFn,
+    Sql,
     TestHook,
 }
 
@@ -26,7 +27,7 @@ impl Marker {
 
     fn parse_body(body: &str) -> Result<Self, String> {
         let Some(open) = body.find('(') else {
-            return Err("marker must use allow(free-fn), debt(free-fn), or debt(test-hook)".to_string());
+            return Err("marker must use allow(free-fn), debt(free-fn), allow(sql), debt(sql), or debt(test-hook)".to_string());
         };
         let Some(close_offset) = body[open + 1..].find(')') else {
             return Err("marker is missing ')'".to_string());
@@ -39,6 +40,7 @@ impl Marker {
         };
         let key = match &body[open + 1..close] {
             "free-fn" => MarkerKey::FreeFn,
+            "sql" => MarkerKey::Sql,
             "test-hook" => MarkerKey::TestHook,
             other => return Err(format!("unknown marker key '{other}'")),
         };
@@ -121,6 +123,6 @@ mod tests {
     #[test]
     fn rejects_malformed_marker() {
         let error = Marker::parse("// omnius-lint:allow free-fn").expect("marker").expect_err("syntax must be checked");
-        assert_eq!(error, "marker must use allow(free-fn), debt(free-fn), or debt(test-hook)");
+        assert_eq!(error, "marker must use allow(free-fn), debt(free-fn), allow(sql), debt(sql), or debt(test-hook)");
     }
 }
