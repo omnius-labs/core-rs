@@ -6,7 +6,7 @@ This document defines where responsibilities go in the hand-written Rust code of
 The intended readers are the developers and AI agents who change Rust in core-rs or in a repository that includes core-rs as a submodule.
 
 rustfmt checks formatting, and clippy checks common errors.
-This document covers only the responsibility boundaries between types, functions, and modules that those do not judge, the grouping of `use` declarations, and re-exports.
+This document covers only the responsibility boundaries between types, functions, and modules that those do not judge, the grouping of `use` declarations, re-exports, and where SQL runs.
 [testing.md](./testing.md) covers tests.
 
 The other repositories read this file through their core-rs submodule and do not keep a copy.
@@ -16,7 +16,7 @@ The conventions and the checker therefore always come from the same commit.
 
 | Document | Owns |
 | --- | --- |
-| This document | Where responsibilities go in Rust, exceptions for free functions, use declaration groups, re-exports, and how to check |
+| This document | Where responsibilities go in Rust, exceptions for free functions, use declaration groups, re-exports, where SQL runs, and how to check |
 | [testing.md](./testing.md) | What to test, how to write tests, and the ban on test hooks in production code |
 | The design document of each repository | Feature design, invariants, and adopted rationale |
 | The issue document of each repository | Clear bugs confirmed in the code |
@@ -241,7 +241,89 @@ This chapter applies to new code and to modules whose re-exports a change touche
 Existing re-exports elsewhere do not need to change at once.
 The checker does not cover it, so it is confirmed by review.
 
-## 7. Check commands
+## 7. SQL and repo types
+
+### 7.1 SQL runs in `*Repo` types
+
+Only a type whose name ends in `Repo` runs SQL and begins transactions.
+To know what a feature reads and writes in the database, reading its repo is enough, and the rest of the feature can be read without SQL.
+
+A repo owns the following.
+
+- the SQL and the order of its bound values
+- transactions, each begun and finished within one method of the repo
+- the migrations of its tables
+- the conversion between rows and the types that the repo takes and returns
+
+```rust
+// shape to avoid
+impl ThumbnailCache {
+    async fn contains(&self, key: &ThumbnailKey) -> Result<bool> {
+        Ok(sqlx::query("SELECT 1 FROM entries WHERE key = ?").bind(key.hex()).fetch_optional(&self.db).await?.is_some())
+    }
+}
+
+// shape with the SQL in a repo
+impl ThumbnailCache {
+    async fn contains(&self, key: &ThumbnailKey) -> Result<bool> {
+        self.repo.contains(key).await
+    }
+}
+```
+
+Place a repo in a `repo` module under the module of the type that uses it, and keep it out of the crate's public API unless another crate needs it.
+Do not create a repo that only forwards to another repo.
+
+### 7.2 What a repo shows to its callers
+
+The methods that a repo offers to other types speak in the terms of the feature, not of the database.
+They do not take or return connections, transactions, rows, or other `sqlx` types, and a value with a special meaning in a column, such as an empty string for "not finished", is converted to a type inside the repo.
+The constructor is the exception and may take a pool.
+
+When several writes must succeed or fail together, give the repo one method that does all of them instead of passing a transaction to the caller.
+
+### 7.3 Decisions in a repo
+
+A decision that must be atomic with a read or a write, such as replacing a row only when the new one is newer, belongs in the repo, inside the transaction.
+Other decisions, such as what to evict, when to retry, or how to merge several results, belong to the caller.
+
+### 7.4 What may use `sqlx` outside a repo
+
+The following do not run SQL and may stay outside a repo.
+
+- opening a connection pool at startup and handing it to a constructor
+- converting `sqlx::Error` to the crate's error
+- implementing `sqlx` traits for the type of a value or a row, such as `FromRow`
+- adding a condition that several repos share, such as a range of paths, to a statement that a repo builds and runs
+
+### 7.5 Markers for SQL outside a repo
+
+SQL that cannot be in a repo has a marker with a reason right before the function, or before the `impl` block when the marker is for all of its functions.
+
+```rust
+// omnius-lint:allow(sql) applies the migrations that each repo passes
+impl SqliteMigrator { ... }
+
+// omnius-lint:debt(sql) move to OwnerRepo together with the split of the entrypoint
+async fn owner(&self) -> Result<Option<Owner>> { ... }
+```
+
+`allow` is for code that serves every repo and has no tables of a feature.
+`debt` is for existing code that has not been moved yet. Do not add it in a new change.
+
+### 7.6 Checking SQL
+
+`cargo make lint-style` fails on `sqlx::query*`, `sqlx::raw_sql`, and `sqlx::QueryBuilder` in production code outside the `impl` blocks of `*Repo` types, whether they are named by path or imported.
+Test code may run SQL to prepare or inspect stored data.
+
+The checker reads names and does not resolve types.
+Review confirms what it cannot see.
+
+- a transaction begun outside a repo
+- SQL that runs through another database crate
+- the types in the methods of a repo, and the division of decisions in 7.3
+
+## 8. Check commands
 
 Run the following commands in the workspace root, which is the directory that has `lint-style.toml`.
 
@@ -250,5 +332,5 @@ cargo make lint-style
 cargo make lint
 ```
 
-`cargo make lint-style` checks the free function markers of this document, the test hooks of [testing.md](./testing.md), and the use declaration groups in chapter 5.
+`cargo make lint-style` checks the free function markers of this document, the test hooks of [testing.md](./testing.md), the use declaration groups in chapter 5, and the SQL in chapter 7.
 `cargo make lint` runs rustfmt, clippy, and `lint-style`, and CI uses the same command.
