@@ -1,0 +1,8 @@
+# A test that never ends, such as one that waits for a shutdown that does not come, fails here instead of holding up the
+# run.
+[profile.default]
+slow-timeout = { period = "60s", terminate-after = 5 }
+
+# The workflows report every failing test of a run instead of stopping at the first.
+[profile.ci]
+fail-fast = false
