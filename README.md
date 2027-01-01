@@ -31,6 +31,16 @@ cargo install cargo-make
 cargo make lint
 ```
 
+### Testing
+
+Tests run with [cargo-nextest](https://nexte.st/). The PostgreSQL migration tests also need a running Docker daemon.
+
+```sh
+cargo make test
+```
+
+Arguments after the task name go to nextest, for example `cargo make test -p omnius-core-base`.
+
 ## Contributing
 
 If you would like to contribute to this project, please contact us through [Issues](https://github.com/omnius-labs/core-rs/issues) or [Pull Requests](https://github.com/omnius-labs/core-rs/pulls) on GitHub.

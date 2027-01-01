@@ -45,6 +45,9 @@ jobs:
           # The action downloads the Linux musl archive, which 0.38.0 does not publish.
           version: "0.37.24"
 
+      - name: Install cargo nextest
+        uses: taiki-e/install-action@nextest
+
       - name: Setup rust cache
         uses: Swatinem/rust-cache@v2.9.3
         with:
@@ -69,5 +72,15 @@ jobs:
       - name: Lint
         run: cargo make lint
 
+      # The test binary omnius-core-migration::postgres starts a Postgres container, which the Windows and macOS
+      # runners cannot start.
       - name: Test
-        run: cargo test
+        shell: bash
+        env:
+          NEXTEST_PROFILE: ci
+        run: |
+          filter=""
+          if [ "$RUNNER_OS" != "Linux" ]; then
+            filter="not binary_id(omnius-core-migration::postgres)"
+          fi
+          cargo make test ${filter:+-E "$filter"}
